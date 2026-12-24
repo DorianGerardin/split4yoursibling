@@ -109,6 +109,8 @@
       h1{flex:none;width:44px;height:44px;line-height:0}h1 svg{display:block;width:100%;height:100%}
       @media(prefers-reduced-motion:reduce){#titre *{animation:none!important}}
       /* Menu principal : espacement plus aéré sur ordinateur et aucun contrôle de jeu en arrière-plan. */
+      @media(max-width:600px){#titre{width:min(64vw,32vh,260px)}}
+      @media(min-width:700px) and (min-height:501px){#combo .pips i{width:38px;height:46px;font-size:14px}}
       @media(min-width:700px){
         #start{gap:16px;padding:28px 32px}
         #start p{margin:4px 0;line-height:1.5}
@@ -425,7 +427,8 @@
   let rig=null,solo=false;
   const luck=n=>brouille(base*31+n)/4294967296;
   function clearRig(){if(rig){scene.remove(rig.l,rig.r,rig.k);rig=null}}
-  function startChop(){const n=longs.length,k=seconde()?1:0,pick=((luck(1)*n|0)+k*(1+(luck(3)*(n-1)|0)))%n,[name,make]=longs[pick],g=make();poids=POIDS[name];g.center();g.computeBoundingBox();const half=g.boundingBox.max.x,p=g.attributes.position,u=[];
+  let nomLong='';
+  function startChop(){const n=longs.length,k=seconde()?1:0,pick=((luck(1)*n|0)+k*(1+(luck(3)*(n-1)|0)))%n,[name,make]=longs[pick],g=make();poids=POIDS[name];nomLong=name;g.center();g.computeBoundingBox();const half=g.boundingBox.max.x,p=g.attributes.position,u=[];
     for(let i=0;i<p.count;i+=3)u.push(...uvs([0,1,2].map(k=>V().fromBufferAttribute(p,i+k))));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));smooth(g);geo=g;obj=longMesh(g);scene.add(obj);
     rig={l:hand(-1,g,-half+.36),r:hand(1,g,half-.36),k:marker(),half,A:half*.75,speed:3*half/allure(),t0:performance.now(),live:true,hit:0};scene.add(rig.l,rig.r,rig.k);
     fit();$('res').hidden=true;info();setMode('chop');pop('Tirez !');$('pop').classList.add('haut');place(-rig.A);arm(TIMES[round])}
@@ -546,8 +549,8 @@
       [mark,label]=exact?['💎','DIAMANT']:dev<=1?['🥇','OR']:dev<=2?['🥈','ARGENT']:dev<=5?['🥉','BRONZE']:dev<=50?['🟨','Ça discute…']:['🟥','INJUSTE !'];
     const prev=streak;streak=dev<=5?streak+1:0;const mult=streak>2?1.5:streak==2?1.2:1,sc=Math.round((exact?150:Math.max(0,100-2*dev))*mult)+(calm?20:0);total+=sc;marks.push(mark);details.push([exact?150:Math.round(Math.max(0,100-2*dev)),mult,calm?20:0,sc]);garder();
     let extra=(mult>1?`\nSérie x${String(mult).replace('.',',')}`:'')+(calm?'\nSang-froid +20':'');
-    if(!P&&kind()!=2&&dev<=5){const name=shapes[idx][0],rank='🥉🥈🥇💎';if(!album[name]||rank.indexOf(mark)>rank.indexOf(album[name])){album[name]=mark;try{localStorage.setItem('moitie-medailles',JSON.stringify(album))}catch(e){}shots=0;$('grid').textContent='';extra+='\nAlbum'}}
-    if(kind()!=2){const n=P?P.name:shapes[idx][0];if(!vus[n]){vus[n]=1;try{localStorage.setItem('moitie-vus',JSON.stringify(vus))}catch(e){}shots=0;$('grid').textContent=''}}
+    if(!P&&dev<=5){const name=kind()==2?nomLong:shapes[idx][0],rank='🥉🥈🥇💎';if(!album[name]||rank.indexOf(mark)>rank.indexOf(album[name])){album[name]=mark;try{localStorage.setItem('moitie-medailles',JSON.stringify(album))}catch(e){}shots=0;$('grid').textContent='';extra+='\nAlbum'}}
+    {const n=P?P.name:kind()==2?nomLong:shapes[idx][0];if(!vus[n]){vus[n]=1;try{localStorage.setItem('moitie-vus',JSON.stringify(vus))}catch(e){}shots=0;$('grid').textContent=''}}
     const reveal=()=>{$('res').hidden=false;
       const tier={'💎':'dia','🥇':'or','🥈':'arg','🥉':'bro'}[mark]||'rate';
       const brut=exact?150:Math.round(Math.max(0,100-2*dev)),gauche=forced===null&&!P&&W?W.left:pa,f1=v=>v.toFixed(1).replace('.',','),tot=P?P.total:poids,un=P?' ml':' g',q=part(gauche,tot),serie=streak?`<b class="titre">Série ${streak}${mult>1?' : points x'+String(mult).replace('.',','):' lancée'}</b>`:`<b class="titre off">${prev?'Série perdue !':'Pas de série'}</b>`;
@@ -585,7 +588,7 @@
     if(performance.now()<silence){setTimeout(tick,50);return}
     // score affiché : petit accompagnement discret, dont l'humeur suit la note
     if(!$('res').hidden&&$('start').hidden&&$('end').hidden){const pts=(details[details.length-1]||[0])[0],[notes,ms]=pts>=150?[[784,988,1175,1568,1319,1175,1319,1568],200]:pts>=90?[[523,659,784,988,880,784,880,1047],220]:pts>=60?[[523,659,784,659,587,698,880,784],230]:[[523,587,659,784,659,587,784,659],240],i=doux++%8;beep(notes[i],ms/420,'triangle',.035);if(i%2==0)beep(i%4?196:131,ms/300,'sine',.06);else noise(.02,9000);setTimeout(tick,ms);return}
-    const hot=armed&&fuse<6,[m,bass,ms,w,perc]=$('end').hidden?tracks[Math.min(4,round)]:[[523,659,784,1047,0,880,1047,0,698,880,1047,1319,0,1175,1047,0],[131,175,196,131],160,'triangle',6000],i=step++%16,soft=w=='triangle'?1:.6;if(m[i])beep(m[i]*(hot?1.19:1),.12*soft,w);if(i%4==0)beep(bass[(step>>4)%4],.25,'sine');if(i%4==2)beep(bass[(step>>4)%4]*2,.1,'sine');if(i%2)noise(.04,perc);if(streak>0&&m[i]&&i%2==0)beep(m[i]*1.5,.1,'sine');if(streak>1&&i%4==2)noise(.09,250);if(streak>2&&m[i])beep(m[i]*2,.06,'square');if(hot&&i%4==2)beep(1568,.04,'square');setTimeout(tick,hot?Math.max(65,fuse*18):ms)})()}
+    const hot=armed&&fuse<6,[m,bass,ms,w,perc]=$('end').hidden?tracks[$('start').hidden?Math.min(4,round):0]:[[523,659,784,1047,0,880,1047,0,698,880,1047,1319,0,1175,1047,0],[131,175,196,131],160,'triangle',6000],i=step++%16,soft=w=='triangle'?1:.6;if(m[i])beep(m[i]*(hot?1.19:1),.12*soft,w);if(i%4==0)beep(bass[(step>>4)%4],.25,'sine');if(i%4==2)beep(bass[(step>>4)%4]*2,.1,'sine');if(i%2)noise(.04,perc);if(streak>0&&m[i]&&i%2==0)beep(m[i]*1.5,.1,'sine');if(streak>1&&i%4==2)noise(.09,250);if(streak>2&&m[i])beep(m[i]*2,.06,'square');if(hot&&i%4==2)beep(1568,.04,'square');setTimeout(tick,hot?Math.max(65,fuse*18):ms)})()}
   addEventListener('pointerdown',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});addEventListener('pointerdown',startMusic,{once:true});
   $('snd').onclick=()=>{muted=!muted;$('snd').classList.toggle('off',muted);$('snd').setAttribute('aria-label',muted?'Activer le son':'Couper le son')};
   // service en 3D
@@ -663,18 +666,23 @@
     [1,-1].forEach(s=>line(pr.map(([r,y])=>V(s*r,y,0))));[pr.find(q=>q[0]>0),pr[pr.length-1]].forEach(([r,y])=>line([...Array(49)].map((_,i)=>V(r*Math.cos(i/48*Math.PI*2),y,r*Math.sin(i/48*Math.PI*2)))))}
   // galerie temporaire : une vignette par modèle
   let shots,toutVoir=false;
-  // écran de chargement d'abord, puis le rendu de l'album d'un seul coup
-  function gallery(){$('gal').hidden=false;if(shots)return;shots=1;$('grid').textContent='';
+  // album rempli par petits lots : les cartes apparaissent au fur et à mesure, sans figer l'écran
+  let tours=0;
+  function gallery(){$('gal').hidden=false;if(shots)return;const tour=shots=++tours;$('grid').textContent='';$('vide').hidden=true;
     let load=$('galload');if(!load){load=document.createElement('div');load.id='galload';load.setAttribute('role','status');load.innerHTML='<i></i>Chargement de l’album…';document.body.append(load)}load.hidden=false;
+    const file=remplirAlbum(),lot=()=>{
+      if(tour!==shots){file.return();return} // album remis à zéro entre-temps
+      if($('gal').hidden){setTimeout(lot,300);return} // fermé : on reprendra à la réouverture
+      try{const fin=performance.now()+30;let fait;do fait=file.next().done;while(!fait&&performance.now()<fin);load.hidden=true;vide();if(!fait)setTimeout(lot,16)}catch(e){shots=0;load.hidden=true;console.error(e)}};
     // deux images d'attente pour que l'écran soit bien affiché avant le calcul
-    requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(async()=>{try{remplirAlbum();await Promise.all([...$('grid').querySelectorAll('img')].map(i=>i.decode().catch(()=>{})))}catch(e){shots=0;console.error(e)}load.hidden=true;vide()})))}
-  function remplirAlbum(){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setSize(400,400);
+    requestAnimationFrame(()=>requestAnimationFrame(lot))}
+  function* remplirAlbum(){const r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});const cote=innerWidth<600?300:400;r.setSize(cote,cote);
     const sc=new T.Scene(),c=new T.PerspectiveCamera(30,1,.1,50);c.position.z=8;sc.add(new T.HemisphereLight(0xffffff,0x445544,.9));const l=new T.DirectionalLight(0xffffff,.5);l.position.set(3,4,5);sc.add(l);
     const shot=(o,name)=>{sc.add(o);const b=new T.Box3().setFromObject(o),s=b.getSize(V(0,0,0)),mid=b.getCenter(V(0,0,0));c.position.set(mid.x,mid.y,Math.max(s.x,s.y,s.z)*2.2+1);r.render(sc,c);const f=document.createElement('figure'),im=new Image(),n=document.createElement('figcaption');im.src=r.domElement.toDataURL();const med=album[name],vu=toutVoir||vus[name]||med;im.alt=n.textContent=vu?name:'???';if(!vu)f.className='cache';f.append(im,n);if(med){f.className='med '+({'💎':'dia','🥇':'or','🥈':'arg','🥉':'bro'})[med];n.textContent=med+' '+name}$('grid').append(f);sc.remove(o)};
-    const keep=idx;shapes.forEach(([name,make],i)=>{idx=i;const q=make();let n=q.index?q.toNonIndexed():q;n.center();if(i<RARE){n=distort(n,i);n.center()}const a=n.attributes.position,u=[];for(let j=0;j<a.count;j+=3)u.push(...uvs([0,1,2].map(k=>V().fromBufferAttribute(a,j+k))));n.setAttribute('uv',new T.Float32BufferAttribute(u,2));smooth(n);const o=mesh(n);o.rotation.set(.4,-.5,0);shot(o,name)});idx=keep;
-    // God dev : les objets à arracher aussi
-    if(toutVoir)longs.forEach(([name,make])=>{const g=make();g.center();const p=g.attributes.position,u=[];for(let i=0;i<p.count;i+=3)u.push(...uvs([0,1,2].map(k=>V().fromBufferAttribute(p,i+k))));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));smooth(g);const o=longMesh(g);o.rotation.set(.4,-.5,0);shot(o,name)});
-    drinks.forEach(d=>{const{g}=vessel(d);g.add(new T.Mesh(new T.LatheGeometry([[0,-1.98],...d[2].filter(q=>q[1]<-.7).map(([x,y])=>[x*.9,y]),[radius(d[2],-.7)*.9,-.7],[0,-.7]].map(q=>new T.Vector2(...q)),d[3],d[3]==4?Math.PI/4:0),new T.MeshStandardMaterial({color:d[1],side:T.DoubleSide})));g.rotation.set(.25,.5,0);shot(g,d[0])});r.dispose()}
+    try{for(const[i,[name,make]]of shapes.entries()){const keep=idx;idx=i;const q=make();let n=q.index?q.toNonIndexed():q;n.center();if(i<RARE){n=distort(n,i);n.center()}const a=n.attributes.position,u=[];for(let j=0;j<a.count;j+=3)u.push(...uvs([0,1,2].map(k=>V().fromBufferAttribute(a,j+k))));n.setAttribute('uv',new T.Float32BufferAttribute(u,2));smooth(n);const o=mesh(n);o.rotation.set(.4,-.5,0);idx=keep;shot(o,name);yield}
+    // les objets à arracher
+    for(const[name,make]of longs){const g=make();g.center();const p=g.attributes.position,u=[];for(let i=0;i<p.count;i+=3)u.push(...uvs([0,1,2].map(k=>V().fromBufferAttribute(p,i+k))));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));smooth(g);const o=longMesh(g);o.rotation.set(.4,-.5,0);shot(o,name);yield}
+    for(const d of drinks){const{g}=vessel(d);g.add(new T.Mesh(new T.LatheGeometry([[0,-1.98],...d[2].filter(q=>q[1]<-.7).map(([x,y])=>[x*.9,y]),[radius(d[2],-.7)*.9,-.7],[0,-.7]].map(q=>new T.Vector2(...q)),d[3],d[3]==4?Math.PI/4:0),new T.MeshStandardMaterial({color:d[1],side:T.DoubleSide})));g.rotation.set(.25,.5,0);shot(g,d[0]);yield}}finally{r.dispose();r.forceContextLoss()}}
   const clear=(c,o)=>new T.MeshStandardMaterial({color:c,transparent:true,opacity:o,roughness:.1,side:T.DoubleSide,depthWrite:false});
   const U=1.1,radial=(target,vol)=>Math.sqrt(target/vol),frustums=p=>p.slice(1).reduce((v,[r1,y1],i)=>{const[r0,y0]=p[i];return v+Math.PI/3*Math.max(0,y1-y0)*(r0*r0+r0*r1+r1*r1)},0);
   function startPour(){bar=new T.Group();scene.add(bar);cam.position.z=13.5;screens.forEach(f=>f('- - -'));
@@ -689,11 +697,11 @@
     P.inside=new T.Mesh(new T.LatheGeometry([[0,-1.96],...inner.map(([r,y])=>[r*.93,Math.max(-1.96,y)]),[0,top]].map(q=>new T.Vector2(...q)),seg,seg==4?Math.PI/4:0),juice2);habiller(P.inside.geometry);b.add(P.inside);
     P.cap=cap;b.position.set(-.95,3.45,0);b.rotation.z=.35;bar.add(b);
     P.stream=new T.Mesh(new T.CylinderGeometry(.06,.06,1,8),juice);bar.add(P.stream);
-    $('res').hidden=true;mode='pour';info();pop('Sers la moitié !');$('serve').disabled=false;$('hint').textContent=`${name} · ${total} ml. Maintiens pour verser, glisse ↑ pour accélérer.`;arm(TIMES[round])}
+    $('res').hidden=true;mode='pour';info();pop('Sers la moitié !');$('serve').disabled=false;$('hint').textContent=`${name}. Maintiens pour verser, glisse ↑ pour accélérer.`;arm(TIMES[round])}
   let last=performance.now();
   function pourStep(){const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;burn(dt);if(!P)return;
     const[a,b]=P.g,auto=P.phase=='auto',G=auto?b:a,on=auto||(P.phase=='fill'&&P.hold);
-    P.t=on?P.t+dt:0;const left=P.total-a.ml-b.ml,tense=auto&&left<40&&Math.abs(a.ml/P.total-.5)<=.02,target=on?5+145*P.pow*P.pow:0;if(auto)focus=tense;if(tense&&Math.random()<.5)noise(.05,250);
+    P.t=on?P.t+dt:0;const left=P.total-a.ml-b.ml,tense=auto&&left<40&&Math.abs(a.ml/P.total-.5)<=.05,target=on?5+145*P.pow*P.pow:0;if(auto)focus=tense;if(tense&&Math.random()<.5)noise(.05,250);
     P.rate+=(target-P.rate)*Math.min(1,dt*8);let q=Math.min(left,P.rate*dt);if(auto){const u=Math.max(0,Math.min(1,(P.t-.45)/P.dur));q=u==1?left:Math.max(0,Math.min(left,P.reste*(1-(1-u)**1.6)-(P.reste-left)));P.rate=q/(dt||1)}if(auto||P.rate>1)G.ml+=q;
     const B=P.bottle,full=Math.max(.001,left/400);B.position.x+=(G.grp.position.x+(on?0:.5)-B.position.x)*dt*8;B.position.y+=((on?2.25:3.45)-B.position.y)*dt*8;B.rotation.z+=((on?(auto?-1.75:1.3+.6*P.pow):.12)-B.rotation.z)*dt*10;
     P.cap.visible=!on;B.updateMatrixWorld();P.inside.visible=left>.5;
@@ -726,7 +734,7 @@
   // passé minuit, le menu recharge le nouveau défi (une partie commencée se termine d'abord)
   const nouveauJour=()=>{const d=new Date();if(d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()==DAY||$('start').hidden||!$('gal').hidden)return false;location.reload();return true};
   setInterval(nouveauJour,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)nouveauJour()});
-  const saved=()=>{base=DAY+salt;try{return!libre&&localStorage.getItem(KEY)}catch(e){return null}},home=()=>{run++;$('gold').hidden=true;solo=false;clearBar();clearRig();halves.forEach(h=>scene.remove(h));halves=[];W=null;scale.visible=false;if(obj)scene.remove(obj);obj=null;mode='done';$('end').hidden=true;$('start').hidden=false;$('play').textContent=saved()?'Voir mon résultat':encours()?'Reprendre':'Jouer'};
+  const saved=()=>{base=DAY+salt;try{return!libre&&localStorage.getItem(KEY)}catch(e){return null}},home=()=>{run++;$('gold').hidden=true;solo=false;clearBar();clearRig();halves.forEach(h=>scene.remove(h));halves=[];W=null;scale.visible=false;if(obj)scene.remove(obj);obj=null;mode='done';$('res').hidden=true;disarm();$('end').hidden=true;$('start').hidden=false;$('play').textContent=saved()?'Voir mon résultat':encours()?'Reprendre':'Jouer'};
   $('play').onclick=()=>{if(nouveauJour())return;$('start').hidden=true;const d=saved();if(d){end(d);return}round=0;total=0;streak=0;marks.length=0;details.length=0;roll();const p=encours();if(p){({round,total,streak,seed}=p);marks.push(...p.marks);details.push(...p.details)}load()};
   $('home').onclick=()=>{home();nouveauJour()};$('snd2').onclick=()=>{$('snd').click();$('snd2').textContent=muted?'Son : coupé':'Son : activé'};$('snd').addEventListener('click',()=>$('snd2').textContent=muted?'Son : coupé':'Son : activé');$('reset').onclick=()=>{salt=1+Math.random()*1e6|0;base=DAY+salt;try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-p');localStorage.setItem('moitie-salt',salt)}catch(e){}shots=0;$('grid').textContent='';roll();home();$('reset').textContent='Nouveau tirage prêt'};$('models').onclick=gallery;
   // outils de dev : 11 appuis d'affilée sur le G de SIBLING pour les montrer, 5 pour les recacher (moins de 1,5 s entre deux)
