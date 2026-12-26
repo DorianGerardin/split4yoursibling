@@ -146,8 +146,13 @@
 #but::before{content:'';display:inline-block;width:.95em;height:.95em;margin-right:8px;vertical-align:-.12em;border-radius:50%;background:conic-gradient(#ffd23f var(--p,50%),#ffffff30 0);box-shadow:0 0 0 2px #ffd23f}
 body:has(#start:not([hidden]))>:is(header,#hud,#stage,footer,#res,#draw,#fx,#cg){opacity:0!important;pointer-events:none}
 /* score affiché : rien de la partie derrière, seulement le fond */
-body:has(#res:not([hidden]),#end:not([hidden]))>:is(header,#hud,#stage,footer,#draw,#cg){opacity:0!important;pointer-events:none}
+body:has(#end:not([hidden]))>:is(header,#hud,#stage,footer,#draw,#cg){opacity:0!important;pointer-events:none}
 body:has(#end:not([hidden]))>#res{display:none}
+#skip{position:absolute;left:8px;bottom:8px;z-index:5;min-width:0;padding:6px 10px;font-size:13px;background:#7b2fc4;pointer-events:auto;display:none}html.dev #skip{display:block}html.dev #god{bottom:52px}
+#res:not([hidden]){border-radius:0}
+#duel-debut{font:400 18px 'Lilita One',sans-serif;color:#3a1d0a;background:#ffd23f;border-radius:99px;padding:8px 18px;max-width:90vw;flex:none}#duel-debut[hidden],#duel-fin[hidden]{display:none}
+#duel-fin{width:min(300px,88vw);flex:none;font:400 17px 'Lilita One',sans-serif}#duel-fin p{display:grid;grid-template-columns:1fr 1fr 1fr;margin:0;max-width:none;line-height:1.5}#duel-fin .g b:first-of-type{color:#7dff6a}#duel-fin .p b:first-of-type{color:#ff8a7a}#duel-fin .t{border-top:2px solid #fff6;color:#ffd23f}#duel-fin strong{display:block;margin-top:6px;font-size:22px;color:#ffd23f}
+#msg[data-duel]::after{content:attr(data-duel);font:400 20px 'Lilita One',sans-serif;font-style:normal;background:#3a1d0a;border:2px solid #ffd23f;border-radius:99px;padding:4px 14px}
 </style></head><body>
 <script>
   // fond en planches, dessiné avant tout le reste pour qu’aucun autre fond n’apparaisse
@@ -178,7 +183,7 @@ body:has(#end:not([hidden]))>#res{display:none}
 </script>
 <header><h1 aria-label="Split for your Sibling"><svg aria-hidden='true' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g fill='#d99545' stroke='#5a2f0e' stroke-width='3' stroke-linejoin='round'><path transform='translate(-2.5 -2)' d='M47.5 9.9A27 27 0 0 0 16.5 54.1L18 45L26 46L24 38L35 37L31 28L44 25L39 18Z'/><path transform='translate(2.5 2)' d='M47.5 9.9A27 27 0 0 1 16.5 54.1L18 45L26 46L24 38L35 37L31 28L44 25L39 18Z'/></g><g fill='#4a240a'><circle cx='19' cy='19' r='4.5'/><circle cx='14' cy='35' r='3.5'/><circle cx='31' cy='12' r='3'/><circle cx='47' cy='39' r='4.5'/><circle cx='35' cy='50' r='4'/><circle cx='52' cy='25' r='3'/></g></svg></h1><span id="outils"><button id="lang2"></button><button id="snd" aria-label="Couper le son"></button></span><span id="info"></span></header>
 <div id="hud"><div id="fuse"><div id="rope"></div><b id="sec"></b></div><p id="but" hidden></p><p id="hint"></p><div id="combo"></div></div>
-<div id="stage"><canvas id="gl"></canvas><div id="flow" hidden><i></i><span>Débit</span></div><div id="pop"></div><b class="part" hidden></b><button id="god">God : off</button></div></div>
+<div id="stage"><canvas id="gl"></canvas><div id="flow" hidden><i></i><span>Débit</span></div><div id="pop"></div><b class="part" hidden></b><button id="god">God : off</button><button id="skip">Skip ›</button></div></div>
 <div id="gold" hidden><i class="rays"></i><i class="eclats"></i><strong>PARTAGE<br>PARFAIT</strong><em>50,0 / 50,0</em></div>
 <footer><button id="cut">Découper</button><button id="serve">Valider le verre</button></footer><div id="start" class="scr"><h2 id="titre" aria-label="Split for your Sibling"><svg viewBox="0 0 320 182" aria-hidden="true"><defs>
     <linearGradient id="tr" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stop-color="#53b9ff"/><stop offset=".85" stop-color="#2186cc"/></linearGradient>
@@ -319,7 +324,10 @@ body:has(#end:not([hidden]))>#res{display:none}
   const NOW=new Date(),DAY=NOW.getFullYear()*10000+(NOW.getMonth()+1)*100+NOW.getDate(),NUM=Math.round((Date.UTC(NOW.getFullYear(),NOW.getMonth(),NOW.getDate())-Date.UTC(2026,11,23))/864e5)+1;
   // mélange en calcul entier : deux dates voisines donnent des tirages sans rapport, identiques sur tous les appareils
   const brouille=n=>{let h=Math.imul(n^n>>>16,0x45d9f3b);h=Math.imul(h^h>>>16,0x45d9f3b);return(h^h>>>16)>>>0};
-  let salt=0;try{salt=+localStorage.getItem('moitie-salt')||0}catch(e){}let base=DAY+salt,seed=base;const sr=()=>(seed=seed*16807%2147483647)/2147483647,pickOne=l=>l[sr()*l.length|0];
+  const ABC='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  function codeDuel(num,v,pts,sel){let n=BigInt(sel);[...pts].reverse().forEach(p=>n=n*256n+BigInt(p));n=((n*16n+BigInt(pts.length))*2n+BigInt(v))*4096n+BigInt(num);let c='';do{c=ABC[Number(n%62n)]+c;n/=62n}while(n);return c}
+  function decodeDuel(hash){const m=hash.match(/^#d=([0-9a-zA-Z]{1,40})$/);if(!m)return null;let n=0n;for(const x of m[1])n=n*62n+BigInt(ABC.indexOf(x));const prend=b=>{const r=Number(n%b);n/=b;return r},num=prend(4096n),v=prend(2n),l=prend(16n),pts=[];for(let i=0;i<l;i++)pts.push(prend(256n));return{num,v,pts,sel:Number(n)}}
+  let salt=0;try{const h=decodeDuel(location.hash);if(h)localStorage.setItem('moitie-salt',h.sel);salt=+localStorage.getItem('moitie-salt')||0}catch(e){}let base=DAY+salt,seed=base;const sr=()=>(seed=seed*16807%2147483647)/2147483647,pickOne=l=>l[sr()*l.length|0];
   // easter eggs rares, créations maison
   const cone=(r,h,x,y,z=0,a=0,n=24)=>new T.ConeGeometry(r,h,n).rotateZ(a).translate(x,y,z),RARE=shapes.length;
   shapes.push(
@@ -347,7 +355,7 @@ body:has(#end:not([hidden]))>#res{display:none}
     vise=pa=>oriente()||Math.abs(pa-cible())<=Math.abs(pa-100+cible())?cible():100-cible(),ecart=pa=>Math.round(Math.abs(pa-vise(pa))*1e6)/1e6; // arrondi : 2,000000001 reste à 2
   const TIMES=[0,15,12,15,12,12,8,12],details=[],marks=[],libre=location.hash=='#test';
   function end(txt){const fresh=!txt;if(fresh){txt=`Split for your Sibling #${NUM}${variante?' · Partages surprises':''}\n${marks.join('')}\n${total} pts`;try{localStorage.setItem(KEY,txt);localStorage.setItem(KEY+'-d',JSON.stringify(details))}catch(e){}}
-    disarm();const[,m,s]=txt.split('\n'),score=parseInt(s),list=m.match(/💎|🥇|🥈|🥉|🟩|🟨|🟥|💣/gu)||[],D=fresh?1:0;
+    disarm();const[,m,s]=txt.split('\n'),score=parseInt(s),list=m.match(/💎|🥇|🥈|🥉|🟩|🟨|🟥|💣|⏭️/gu)||[],D=fresh?1:0;
     $('end').hidden=false;$('marks').textContent='';$('rank').textContent=fresh?'Terminé !':'Déjà joué';$('sum').textContent=`Défi #${NUM}. Reviens demain pour 8 nouvelles épreuves.`;$('score').textContent='0';
     let det=details;if(!fresh){try{det=JSON.parse(localStorage.getItem(KEY+'-d'))||[]}catch(e){det=[]}}
     // le détail n'est utilisé que s'il correspond bien au résultat affiché
@@ -365,7 +373,7 @@ body:has(#end:not([hidden]))>#res{display:none}
       D?later(show,at):show();at+=750});
     if(!det)D?later(()=>count(0,score,1200,showTotal,finale),at):finale();
     else D?later(finale,at+200):finale();
-    $('share').textContent='Copier mon résultat';$('share').onclick=()=>copier(tr(txt+'\nhttps://apps.mrdo.fr/split4yoursibling')).then(()=>toast('Résultat copié !',true),()=>toast('Copie impossible ici',false))}
+    $('share').textContent='Copier mon résultat';$('share').onclick=()=>copier(tr(txt+'\nhttps://apps.mrdo.fr/split4yoursibling'+(det?'#d='+codeDuel(NUM,variante?1:0,det.map(d=>d[3]),salt):''))).then(()=>toast('Résultat copié !',true),()=>toast('Copie impossible ici',false))}
   let focus=false,camBase,endRun=0;
   // copie avec repli pour les navigateurs sans accès au presse-papiers
   async function copier(t){try{await navigator.clipboard.writeText(t)}catch(e){const z=document.createElement('textarea');z.value=t;z.readOnly=true;z.style.cssText='position:fixed;opacity:0';document.body.append(z);z.select();z.setSelectionRange(0,t.length);const ok=document.execCommand('copy');z.remove();if(!ok)throw e}}
@@ -624,7 +632,8 @@ body:has(#end:not([hidden]))>#res{display:none}
       if(t>.45){m.quaternion.slerp(new T.Quaternion().setFromUnitVectors(u.dir,V(0,1,0)),Math.min(1,dt*5));u.w.multiplyScalar(.9)}
       let low=1e9;const q=V(0,0,0);for(let j=0;j<a.count;j+=Math.max(1,a.count/500|0))low=Math.min(low,q.fromBufferAttribute(a,j).multiply(m.scale).applyQuaternion(m.quaternion).y);
       if(t>.45&&m.position.y+low<TOP){m.position.y=TOP-low;if(u.v.y<-1){u.hits++;noise(.15,300);beep(110,.15,'sine');shake();const s=m.position.clone().project(cam);burst(...screen(s),18,4)}u.v.y=u.v.y<-1?-u.v.y*.28:0;u.v.x*=.6;u.w.multiplyScalar(.5)}});
-    const G=GODS[god][1]??W.left,med=!variante&&Math.abs(G-50)<=5;focus=!W.done&&med&&t>2.2;if(t>1.6&&!W.done){if(t>W.tick&&!(med&&t-1.6>=MONTEE-.25)){beep(400+t*120,.05,'square');W.tick=t+.09}const p=part(G,poids)/poids*100;if(counter(p,100-p,t-1.6,poids)){W.done=true;$('res').hidden=false;finish(W.pa)}}}
+    const G=GODS[god][1]??W.left,med=!variante&&Math.abs(G-50)<=5;focus=!W.done&&med&&t>2.2;
+    const tc=med&&t>2.2?.6+(t-2.2)*1.18:t-1.6; /* la montée va un peu plus vite une fois le zoom lancé */if(t>1.6&&!W.done){if(t>W.tick&&!(med&&tc>=MONTEE-.25)){beep(400+t*120,.05,'square');W.tick=t+.09}const p=part(G,poids)/poids*100;if(counter(p,100-p,tc,poids)){W.done=true;$('res').hidden=false;finish(W.pa)}}}
   const pts=new Map();let pinch=0;
   const at=e=>{const r=dc.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
   const zoomDefaut=()=>Math.min(innerWidth,innerHeight)<600?.88:1;let zoomK=zoomDefaut();
@@ -654,6 +663,8 @@ body:has(#end:not([hidden]))>#res{display:none}
   $('god').onclick=e=>{god=(god+1)%GODS.length;e.currentTarget.textContent='God : '+GODS[god][0];e.currentTarget.classList.toggle('on',god>0);e.currentTarget.blur()};
   // coup de pouce : à 0,3 point près, c'est un partage parfait, affiché à égalité
   const TOLERANCE=.3,juste=pa=>ecart(pa)<=TOLERANCE+1e-9?vise(pa):pa;
+  // God activé : passer à l’épreuve suivante (une épreuve non jouée compte 0)
+  $('skip').onclick=e=>{e.currentTarget.blur();if(round>=ROUNDS)return;disarm();$('gold').hidden=true;$('res').hidden=true;line=null;$('pop').className='';if(marks.length==round){streak=0;marks.push('⏭️');details.push([0,1,0,0]);garder()}round++;load()};
   function finish(pa){const forced=GODS[god][1];pa=forced!==null?forced+cible()-50:juste(pa);const id=run,tout=forced===null&&oriente()&&(pa>=99.5||pa<=.5),dev=tout?100:ecart(pa),exact=dev<.05,
       [mark,label]=exact?['💎','DIAMANT']:dev<=1?['🥇','OR']:dev<=2?['🥈','ARGENT']:dev<=5?['🥉','BRONZE']:dev<=50?['🟨','Ça discute…']:['🟥',tout?'TOUT PRIS : 0':'INJUSTE !'];
     const prev=streak;streak=dev<=5?streak+1:0;const mult=streak>2?1.5:streak==2?1.2:1,sc=Math.round((exact?150:Math.max(0,100-2*dev))*mult)+(calm?20:0);total+=sc;marks.push(mark);details.push([exact?150:Math.round(Math.max(0,100-2*dev)),mult,calm?20:0,sc]);garder();
@@ -934,18 +945,19 @@ body:has(#end:not([hidden]))>#res{display:none}
   (()=>{const box=$('cg'),cv=box.querySelector('canvas'),g=cv.getContext('2d');
     let W,H,R,B,cy,total,tire,vit,angle,phase='off',t,last=0,doigt=null,bout,secousse,tic,eclats,mots,teinte,note,rebond,noyau,temps=0,partie=null;
     const hasard=(a,b)=>a+Math.random()*(b-a),borne=k=>Math.max(0,Math.min(1,k)),doux=k=>1-(1-borne(k))**3;
-    function neuf(){box.classList.toggle('enpartie',!!partie);box.style.top=partie?partie.top+'px':'';W=box.clientWidth;H=box.clientHeight;const d=Math.min(devicePixelRatio,2);cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(d,0,0,d,0,0);
+    function neuf(){box.classList.toggle('enpartie',!!partie);box.style.top=partie?partie.top+'px':'';W=box.clientWidth;H=box.clientHeight;const d=Math.min(devicePixelRatio,innerWidth<600?1.5:2);cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';cv.style.height=H+'px';g.setTransform(d,0,0,d,0,0);
       R=Math.min(88,W*.23,H*.115);cy=(partie?22:72)+R;B=Math.min(128,W*.33);// longueur et carton tirés au hasard à chaque partie : la grosseur du rouleau peut tromper
-      total=8*Math.round(hasard(80,500));noyau=R*hasard(.22,.6);tire=vit=angle=t=secousse=tic=0;doigt=null;bout=cy+R+90;eclats=[];mots=[];note=null;rebond=[0,0];phase='jeu';
+      total=8*Math.round(hasard(80,500));noyau=R*hasard(.18,.55);tire=vit=angle=t=secousse=tic=0;doigt=null;bout=cy+R+90;eclats=[];mots=[];note=null;rebond=[0,0];phase='jeu';
       teinte=Math.random()<.5?['#ff5fa8','#ffb3d6','#c81e6e']:['#3db8ff','#b5e6ff','#0f6fb5'];
       if(partie){total=partie.total;noyau=R*partie.noyau;teinte=partie.rose?['#ff5fa8','#ffb3d6','#c81e6e']:['#3db8ff','#b5e6ff','#0f6fb5']}
       box.style.background=partie?'transparent':document.body.style.background||'#6b3c1c';$('cgb').hidden=false;$('cgb').textContent='Couper'}
     function eclat(x,y,n,v){for(let i=0;i<n&&eclats.length<120;i++){const a=hasard(0,7),q=hasard(v*.3,v);eclats.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-60,t:1,r:hasard(2,5),c:[teinte[0],teinte[1],'#fff'][i%3]})}}
+    let dernierTic=0;const traduits={};
     function derouler(px){const avant=tire;tire=Math.min(total,tire+px);const d=tire-avant;angle+=d/rayon();
-      if((tic+=d)>34){tic=0;beep(300+Math.min(700,vit*.5),.04,'square');eclat(W/2+(Math.random()<.5?-B/2:B/2),cy+R,3,130);if(vit>1100&&!mots.length&&Math.random()<.35)mots.push({m:['ZIOUP !','FSHHH !','WOUSH !'][Math.random()*3|0],t:0});if(navigator.vibrate)navigator.vibrate(5)}
+      if((tic+=d)>34&&performance.now()-dernierTic>70){dernierTic=performance.now();tic=0;beep(300+Math.min(700,vit*.5),.04,'square');eclat(W/2+(Math.random()<.5?-B/2:B/2),cy+R,3,130);if(vit>1100&&!mots.length&&Math.random()<.35)mots.push({m:['ZIOUP !','FSHHH !','WOUSH !'][Math.random()*3|0],t:0});if(navigator.vibrate)navigator.vibrate(5)}
       if(tire>=total&&avant<total){mots.push({m:'FINI !',t:0});couper()}}
     function couper(){if(phase!='jeu')return;partie&&partie.couper();phase='coupe';t=0;doigt=null;vit=0;$('cgb').hidden=true;secousse=14;noise(.18,900);beep(140,.14,'sine');eclat(W/2,ligne(),30,260);mots.push({m:'SCHLACK !',t:0})}
-    const rayon=()=>Math.sqrt(noyau*noyau+.95*R*R*(total-tire)/(500*8)),axe=()=>W/2+12,ligne=()=>cy+R+42;
+    const rayon=()=>noyau+(R-noyau)*(1-tire/total) /* l’épaisseur restante suit exactement ce qui reste */,axe=()=>W/2+12,ligne=()=>cy+R+42;
     // rouleau et bande sont une seule et même feuille : même contour, même couleur, mêmes motifs
     function ruban(bas,tremble){if(tire>=total-.001){const x0=axe()-B/2,x1=axe()+B/2,y0=cy+R+14;g.beginPath();g.moveTo(x0,y0);for(let i=1;i<=8;i++)g.lineTo(x0+B*i/8,y0+(i%2?12:0));g.lineTo(x1,bas);g.quadraticCurveTo(axe(),bas+22,x0,bas);g.closePath();g.fillStyle=teinte[0];g.fill();g.strokeStyle=teinte[2];g.lineWidth=4;g.lineJoin='round';g.stroke();return}
       const r=rayon(),haut=cy-r,amp=Math.min(9,vit*.006),x=y=>axe()+(tremble+Math.sin(y*.025-temps*14)*amp)*borne((y-cy-r)/110),
@@ -957,7 +969,7 @@ body:has(#end:not([hidden]))>#res{display:none}
       forme(8,10);g.fillStyle='#0005';g.fill();g.beginPath();g.ellipse(axe()-B/2-r*.42+8,cy+10,r*.56,r,0,0,7);g.fill();forme(0,0);g.fillStyle=teinte[0];g.fill();g.save();g.clip();
       g.lineWidth=3;[-.22,.04,.27].forEach((k,i)=>{g.strokeStyle=i==1?'#ffffff40':'#0000001f';g.beginPath();g.moveTo(axe()+B*k,haut);for(let y=cy+r;y<bas+24;y+=14)g.lineTo(x(y)+B*k,y);g.stroke()});
       // grains de sucre placés sans régularité : impossible de les compter pour mesurer
-      for(let i=Math.floor((tire-H-200)/9);i<=(tire+2*R+200)/9;i++){const h=Math.abs(Math.sin(i*91.7)*43758)%1,q=Math.abs(Math.sin(i*47.3)*9631)%1,y=cy+tire-i*9+q*8;if(y<haut||y>bas+10)continue;g.fillStyle='#ffffff5c';g.beginPath();g.arc(x(y)+(h-.5)*B*.92,y,.6+q*1.4,0,7);g.fill()}
+      g.fillStyle='#ffffff5c';g.beginPath();for(let i=Math.floor((tire-H-200)/9);i<=(tire+2*R+200)/9;i++){const h=Math.abs(Math.sin(i*91.7)*43758)%1,q=Math.abs(Math.sin(i*47.3)*9631)%1,y=cy+tire-i*9+q*8;if(y<haut||y>bas+10)continue;const gx=x(y)+(h-.5)*B*.92,gr=.6+q*1.4;g.moveTo(gx+gr,y);g.arc(gx,y,gr,0,7)}g.fill();
       // lumière : la partie enroulée est bombée, puis la feuille retombe à plat
       const d=g.createLinearGradient(0,haut,0,cy+r+50),f=(cy+r-haut)/(cy+r+50-haut);d.addColorStop(0,'#0006');d.addColorStop(f*.32,'#fff6');d.addColorStop(f*.6,'#fff0');d.addColorStop(f*.98,'#0001');d.addColorStop(1,'#0000');g.fillStyle=d;g.fillRect(axe()-B,haut,B*2+r,cy+r+50-haut);
       g.fillStyle='#fff4';g.fillRect(axe()-B*.34,haut,B*.09,H);g.restore();forme(0,0);g.strokeStyle=teinte[2];g.lineWidth=4;g.lineJoin='round';g.stroke()}
@@ -974,16 +986,16 @@ body:has(#end:not([hidden]))>#res{display:none}
       g.strokeStyle=teinte[2];g.lineWidth=4;g.beginPath();g.moveTo(x,cy+r);g.lineTo(g0+2,cy+r);g.stroke();
       ov(r,teinte[1]);
       // le trou : on voit la paroi intérieure, faite de la même gomme
-      ov(c,'#d6ac72');g.save();g.beginPath();g.ellipse(x,cy,c*ex,c,0,0,7);g.clip();ov(c*.94,teinte[0],c*.1);ov(c*.9,'#3a1d0a',c*.28);g.restore();
+      ov(c,teinte[2]);g.save();g.beginPath();g.ellipse(x,cy,c*ex,c,0,0,7);g.clip();ov(c*.94,'#3a1d0a',c*.1);ov(c*.9,'#3a1d0a',c*.28);g.restore();
       // un seul ruban, tracé d’un trait : il part enroulé dans le trou et tourne jusqu’au bord
       const w=Math.max(4,Math.min(6.5,c*.24)),pas=w+2.5,n=Math.max(1,(r-c)/pas)*6.283,
         point=(a,q,dy=0)=>[x+Math.cos(angle+a)*q*ex,cy+Math.sin(angle+a)*q+dy],
-        trace=()=>{g.beginPath();for(let i=48;i>=0;i--){const k=i/48;g.lineTo(...point(-k*7.6,c*(1-.56*k*k*(1.5-.5*k)),c*.08*k))}
-          for(let a=.18;;a+=.18){const v=Math.min(a,n);g.lineTo(...point(v,c+(r-c)*v/n));if(a>=n)break}g.stroke()};
+        trace=()=>{g.beginPath();
+          for(let a=.26;;a+=.26){const v=Math.min(a,n);g.lineTo(...point(v,c+(r-c)*v/n));if(a>=n)break}g.stroke()};
       // la spirale reste à l’intérieur du rond : son dernier tour ne dépasse plus sur le côté
       g.save();g.beginPath();g.ellipse(x,cy,r*ex,r,0,0,7);g.clip();[[teinte[2],w+3],[teinte[1],w],[teinte[0],w*.55]].forEach(([col,l])=>{g.strokeStyle=col;g.lineWidth=l;trace()});g.restore();
       g.lineWidth=4;g.strokeStyle=teinte[2];g.beginPath();g.ellipse(x,cy,r*ex,r,0,0,7);g.stroke();g.restore()}
-    function texte(m,x,y,taille,c,e=1){if(e<=0)return;m=tr(m);g.save();g.translate(x,y);g.scale(e,e);g.rotate(-.04);g.font=`italic ${taille}px 'Lilita One',sans-serif`;g.lineJoin='round';g.lineWidth=taille*.2;g.strokeStyle='#3a1d0a';g.strokeText(m,0,0);g.fillStyle=c;g.fillText(m,0,0);g.restore()}
+    function texte(m,x,y,taille,c,e=1){if(e<=0)return;m=traduits[lang+m]??(traduits[lang+m]=tr(m));g.save();g.translate(x,y);g.scale(e,e);g.rotate(-.04);g.font=`italic ${taille}px 'Lilita One',sans-serif`;g.lineJoin='round';g.lineWidth=taille*.2;g.strokeStyle='#3a1d0a';g.strokeText(m,0,0);g.fillStyle=c;g.fillText(m,0,0);g.restore()}
     const pop=k=>k<=0?0:k<.18?k/.18*1.3:Math.max(1,1.3-(k-.18)*2.5);
     function jeu(){const tremble=doigt?Math.sin(temps*55)*Math.min(4,vit*.006):0,z=doigt?Math.sin(temps*40)*Math.min(.025,vit*.00002):0,x=axe(),y=ligne();
       if(phase=='jeu'){bout=Math.min(H+60,cy+R+90+tire);ruban(bout,tremble);flanc(z);repere();
@@ -1045,5 +1057,32 @@ body:has(#end:not([hidden]))>#res{display:none}
     window.rouleau={jouer:ouvrir,stop(){if(!partie)return;partie=null;phase='off';box.hidden=true}};
     $('cgb').onclick=couper;
   })();
+</script>
+<script>
+// Duel : le lien partagé porte les points de chaque épreuve, à battre par l'autre
+(()=>{const q=x=>document.getElementById(x),L=(f,e)=>document.documentElement.lang=='en'?e:f,somme=l=>l.reduce((a,b)=>a+b,0),CLE='moitie-duel';
+let duel=null,perime=false;
+function lire(){const m=decodeDuel(location.hash);
+ let d=m&&{num:m.num,v:m.v,pts:m.pts};
+ try{if(d)localStorage.setItem(CLE,JSON.stringify(d));else d=JSON.parse(localStorage.getItem(CLE))}catch(e){}
+ perime=!!m&&m.num!=NUM;duel=d&&d.num==NUM?d:null;annonce()}
+const bloc=(id,apres)=>{let e=q(id);if(!e){e=document.createElement('div');e.id=id;apres.after(e)}return e};
+// écran d'accueil
+function annonce(){const e=bloc('duel-debut',q('titre'));e.hidden=!duel&&!perime;const mode=duel&&(duel.v?L('Partages surprises','Surprise splits'):L('Classique','Classic'));
+ e.textContent=duel?L(`Défi reçu en ${mode} : ${somme(duel.pts)} pts à battre !`,`Challenge received in ${mode}: ${somme(duel.pts)} pts to beat!`):perime?L('Ce défi date d’un autre jour.','This challenge is from another day.'):''}
+const actif=()=>duel&&!libre&&!solo&&duel.v==(variante?1:0);
+// carte de score : ma manche contre la sienne (en CSS, pour ne pas rejouer les sons)
+new MutationObserver(()=>{const i=details.length-1,m=q('msg');if(!actif()||i<0||duel.pts[i]==null){delete m.dataset.duel;return}
+ const d=details[i][3]-duel.pts[i];m.dataset.duel=L(`L’autre : ${duel.pts[i]} pts`,`Them: ${duel.pts[i]} pts`)+(d>0?L(' · gagné !',' · you win!'):d<0?L(' · perdu',' · you lose'):L(' · égalité',' · tie'))}).observe(q('msg'),{childList:true});
+// écran final : épreuve par épreuve
+function bilan(){const e=bloc('duel-fin',q('sum'));let det=details;
+ try{det=JSON.parse(localStorage.getItem(KEY+'-d'))||details}catch(x){}
+ e.hidden=!actif()||det.length!=duel.pts.length; /* rien à comparer */if(e.hidden)return;
+ const moi=det.map(d=>d[3]),d=somme(moi)-somme(duel.pts),ligne=(a,b,c,k='')=>`<p class="${k}"><span>${a}</span><b>${b}</b><b>${c}</b></p>`;
+ e.innerHTML=ligne('',L('Toi','You'),L('L’autre','Them'))+moi.map((v,i)=>ligne(i+1,v,duel.pts[i],v>duel.pts[i]?'g':v<duel.pts[i]?'p':'')).join('')+ligne('Total',somme(moi),somme(duel.pts),'t')+`<strong>${d>0?L('Tu remportes le duel !','You win the duel!'):d<0?L('L’autre remporte le duel.','They win the duel.'):L('Égalité parfaite !','Perfect tie!')}</strong>`}
+new MutationObserver(()=>{if(!q('end').hidden)bilan()}).observe(q('end'),{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(()=>{annonce();if(!q('end').hidden)bilan()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+addEventListener('hashchange',lire);lire();
+})();
 </script>
 </body></html>
