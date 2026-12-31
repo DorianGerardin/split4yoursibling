@@ -153,6 +153,16 @@ body:has(#end:not([hidden]))>#res{display:none}
 #duel-debut{font:400 18px 'Lilita One',sans-serif;color:#3a1d0a;background:#ffd23f;border-radius:99px;padding:8px 18px;max-width:90vw;flex:none}#duel-debut[hidden],#duel-fin[hidden]{display:none}
 #duel-fin{width:min(300px,88vw);flex:none;font:400 17px 'Lilita One',sans-serif}#duel-fin p{display:grid;grid-template-columns:1fr 1fr 1fr;margin:0;max-width:none;line-height:1.5}#duel-fin .g b:first-of-type{color:#7dff6a}#duel-fin .p b:first-of-type{color:#ff8a7a}#duel-fin .t{border-top:2px solid #fff6;color:#ffd23f}#duel-fin strong{display:block;margin-top:6px;font-size:22px;color:#ffd23f}
 #msg[data-duel]::after{content:attr(data-duel);font:400 20px 'Lilita One',sans-serif;font-style:normal;background:#3a1d0a;border:2px solid #ffd23f;border-radius:99px;padding:4px 14px}
+/* duel : même facture que les boutons du menu */
+#duel-debut,#msg[data-duel]::after{font:italic 400 19px/1.2 'Lilita One',sans-serif;color:#fff;border:4px solid #fff;border-radius:22px;text-shadow:0 2px 0 #3a1d0a;box-shadow:inset 0 3px 0 #fff6,0 6px 0 #3a1d0a,0 12px 18px #0008;background:linear-gradient(160deg,var(--a,#ffc63a),var(--z,#e8540c))}
+#duel-debut{display:flex;align-items:center;gap:10px;width:min(290px,84vw);box-sizing:border-box;padding:8px 14px 8px 8px;text-align:left;rotate:-1.5deg}
+#duel-debut::before{content:'VS';flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#3a1d0a;border:3px solid #ffe3ad;color:#ffe3ad;text-shadow:none}
+#msg[data-duel]::after{white-space:pre;text-align:center;padding:7px 22px;margin-bottom:6px;rotate:-2deg;animation:stamp .4s 1.6s both cubic-bezier(.2,2,.4,1)}
+#msg[data-res=g]::after{--a:#8ee83f;--z:#1f8f3a}#msg[data-res=p]::after{--a:#ff6b5a;--z:#a81835}
+#duel-fin p.g,#duel-fin p.p{margin:5px 0;border:2px solid #fff;border-radius:99px;box-shadow:0 3px 0 #3a1d0a;background:linear-gradient(#5cc23a,#1f8f3a)}#duel-fin p.p{background:linear-gradient(#e8483f,#a81835)}#duel-fin p.g b,#duel-fin p.p b{color:#fff!important}
+#duel-debut.go{cursor:pointer}#duel-debut.go:active{translate:0 4px}#duel-debut.go:focus-visible{outline:3px solid #ffd23f;outline-offset:4px}
+#duel-debut.go::after{content:'';flex:none;margin-left:auto;border-left:15px solid #fff;border-block:10px solid #0000;filter:drop-shadow(0 3px 0 #3a1d0a);animation:fleche .7s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){#duel-debut.go::after{animation:none}}
 </style></head><body>
 <script>
   // fond en planches, dessiné avant tout le reste pour qu’aucun autre fond n’apparaisse
@@ -1062,18 +1072,26 @@ body:has(#end:not([hidden]))>#res{display:none}
 // Duel : le lien partagé porte les points de chaque épreuve, à battre par l'autre
 (()=>{const q=x=>document.getElementById(x),L=(f,e)=>document.documentElement.lang=='en'?e:f,somme=l=>l.reduce((a,b)=>a+b,0),CLE='moitie-duel';
 let duel=null,perime=false;
-function lire(){const m=decodeDuel(location.hash);
+function lire(ev){const m=decodeDuel(location.hash);
+ // autre tirage dans le lien collé sur une page déjà ouverte : on recharge pour l'appliquer
+ if(ev&&m&&m.sel!=salt){location.reload();return}
  let d=m&&{num:m.num,v:m.v,pts:m.pts};
  try{if(d)localStorage.setItem(CLE,JSON.stringify(d));else d=JSON.parse(localStorage.getItem(CLE))}catch(e){}
- perime=!!m&&m.num!=NUM;duel=d&&d.num==NUM?d:null;annonce()}
+ perime=!!m&&m.num!=NUM;duel=d&&d.num==NUM?d:null;annonce();}
 const bloc=(id,apres)=>{let e=q(id);if(!e){e=document.createElement('div');e.id=id;apres.after(e)}return e};
 // écran d'accueil
-function annonce(){const e=bloc('duel-debut',q('titre'));e.hidden=!duel&&!perime;const mode=duel&&(duel.v?L('Partages surprises','Surprise splits'):L('Classique','Classic'));
+function annonce(){const e=bloc('duel-debut',q('titre'));e.hidden=!duel&&!perime;
+ // défi du jour : la pastille est un bouton qui lance le bon mode
+ const jouable=!!duel&&!libre;e.classList.toggle('go',jouable);
+ if(jouable){e.setAttribute('role','button');e.tabIndex=0}else{e.removeAttribute('role');e.removeAttribute('tabindex')}
+ e.onclick=jouable?()=>q(duel.v?'play2':'play').click():null;
+ e.onkeydown=ev=>{if(jouable&&(ev.key=='Enter'||ev.key==' ')){ev.preventDefault();e.click()}};const mode=duel&&(duel.v?L('Partages surprises','Surprise splits'):L('Classique','Classic'));
  e.textContent=duel?L(`Défi reçu en ${mode} : ${somme(duel.pts)} pts à battre !`,`Challenge received in ${mode}: ${somme(duel.pts)} pts to beat!`):perime?L('Ce défi date d’un autre jour.','This challenge is from another day.'):''}
 const actif=()=>duel&&!libre&&!solo&&duel.v==(variante?1:0);
 // carte de score : ma manche contre la sienne (en CSS, pour ne pas rejouer les sons)
 new MutationObserver(()=>{const i=details.length-1,m=q('msg');if(!actif()||i<0||duel.pts[i]==null){delete m.dataset.duel;return}
- const d=details[i][3]-duel.pts[i];m.dataset.duel=L(`L’autre : ${duel.pts[i]} pts`,`Them: ${duel.pts[i]} pts`)+(d>0?L(' · gagné !',' · you win!'):d<0?L(' · perdu',' · you lose'):L(' · égalité',' · tie'))}).observe(q('msg'),{childList:true});
+ const d=details[i][3]-duel.pts[i];m.dataset.res=d>0?'g':d<0?'p':'e';
+  m.dataset.duel=(d>0?L('Gagné !','You win!'):d<0?L('Perdu','You lose'):L('Égalité','Tie'))+'\n'+L(`L’autre : ${duel.pts[i]} pts`,`Them: ${duel.pts[i]} pts`)}).observe(q('msg'),{childList:true});
 // écran final : épreuve par épreuve
 function bilan(){const e=bloc('duel-fin',q('sum'));let det=details;
  try{det=JSON.parse(localStorage.getItem(KEY+'-d'))||details}catch(x){}
